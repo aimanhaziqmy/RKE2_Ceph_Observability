@@ -1,0 +1,9 @@
+grafana:
+  enabled: false
+prometheus:
+  service:
+    type: NodePort
+    nodePort: 30090
+  prometheusSpec:
+    serviceMonitorSelectorNilUsesHelmValues: false # Allows discovering ServiceMonitors globally
+    podMonitorSelectorNilUsesHelmValues: false

@@ -1,0 +1,14 @@
+---
+- name: Install parted
+  apt:
+    name: parted
+    state: present
+    update_cache: yes
+
+- name: Create {{ disk_partition_size }} partition on {{ ceph_disk_device }}
+  community.general.parted:
+    device: "{{ ceph_disk_device }}"
+    number: 1
+    state: present
+    part_end: "{{ disk_partition_size }}"
+    label: gpt

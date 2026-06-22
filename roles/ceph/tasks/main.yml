@@ -1,0 +1,63 @@
+---
+- name: Install Helm
+  snap:
+    name: helm
+    classic: yes
+
+- name: Install native Python dependencies for Ansible k8s operations
+  apt:
+    name:
+      - python3-kubernetes
+      - python3-yaml
+    state: present
+    update_cache: yes
+
+- name: Add Rook-Ceph Helm repository
+  kubernetes.core.helm_repository:
+    name: rook-release
+    repo_url: https://charts.rook.io/release
+
+- name: Symlink kubectl to /sr/local/bin
+  file:
+    src: /var/lib/rancher/rke2/bin/kubectl
+    dest: /usr/local/bin/kubectl
+    state: link
+
+- name: Add KUBECONFIG to bashrc
+  lineinfile:
+    path: /root/.bashrc
+    line: "export KUBECONFIG=/etc/rancher/rke2/rke2.yaml"
+    state: present
+    create: yes
+
+- name: Install Rook Ceph Operator
+  kubernetes.core.helm:
+    name: rook-ceph
+    chart_ref: rook-release/rook-ceph
+    release_namespace: rook-ceph
+    create_namespace: yes
+    state: present
+    values:
+      monitoring:
+        enabled: true
+
+- name: Template Ceph Cluster CRD
+  template:
+    src: cluster.yml.j2
+    dest: /tmp/ceph-cluster.yml
+
+- name: Apply Ceph Cluster
+  kubernetes.core.k8s:
+    state: present
+    src: /tmp/ceph-cluster.yml
+
+- name: Template StorageClass and CephBlockPool
+  template:
+    src: storageclass.yml.j2
+    dest: /tmp/storageclass.yml
+
+- name: Apply StorageClass
+  kubernetes.core.k8s:
+    state: present
+    src: /tmp/storageclass.yml
+

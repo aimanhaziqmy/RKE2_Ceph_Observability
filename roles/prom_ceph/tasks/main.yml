@@ -1,0 +1,32 @@
+---
+- name: Apply RBAC Role for Prometheus to read Rook-Ceph metrics
+  kubernetes.core.k8s:
+    state: present
+    definition:
+      apiVersion: rbac.authorization.k8s.io/v1
+      kind: Role
+      metadata:
+        name: prometheus-rook-ceph
+        namespace: rook-ceph
+      rules:
+      - apiGroups: [""]
+        resources: ["services", "endpoints", "pods"]
+        verbs: ["get", "list", "watch"]
+
+- name: Apply RBAC RoleBinding for Prometheus to read Rook-Ceph metrics
+  kubernetes.core.k8s:
+    state: present
+    definition:
+      apiVersion: rbac.authorization.k8s.io/v1
+      kind: RoleBinding
+      metadata:
+        name: prometheus-rook-ceph
+        namespace: rook-ceph
+      roleRef:
+        apiGroup: rbac.authorization.k8s.io
+        kind: Role
+        name: prometheus-rook-ceph
+      subjects:
+      - kind: ServiceAccount
+        name: prometheus-kube-prometheus-prometheus
+        namespace: monitoring

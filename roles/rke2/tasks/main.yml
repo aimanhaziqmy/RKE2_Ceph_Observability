@@ -1,0 +1,6 @@
+---
+- include_tasks: master.yml
+  when: inventory_hostname in groups['masters']
+
+- include_tasks: worker.yml
+  when: inventory_hostname in groups['workers']

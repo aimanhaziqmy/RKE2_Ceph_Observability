@@ -1,0 +1,23 @@
+---
+- name: Prepare Nodes and Cleanup
+  hosts: all
+  become: yes
+  roles:
+    - cleanup
+    - disk_prep
+
+- name: Install RKE2 Cluster
+  hosts: all
+  become: yes
+  roles:
+    - rke2
+
+- name: Deploy Storage and Monitoring
+  hosts: masters[0]
+  become: yes
+  environment:
+    KUBECONFIG: /etc/rancher/rke2/rke2.yaml
+  roles:
+    - prom_k8s
+    - ceph
+    - prom_ceph

@@ -1,0 +1,27 @@
+---
+- name: Ensure OS hostname matches Ansible inventory name
+  hostname:
+    name: "{{ inventory_hostname }}"
+
+- name: Run RKE2 uninstall scripts if they exists
+  shell: |
+    if [ -f /usr/local/bin/rke2-uninstall.sh ]; then /usr/local/bin/rke2-uninstall.sh; fi
+    if [ -f /usr/local/bin/rke2-killall.sh ]; then /usr/local/bin/rke2-killall.sh; fi
+  ignore_errors: yes
+
+- name: Remove Docker and related packages
+  apt:
+    name: ['docker-ce', 'docker-ce-cli', 'containerd.io', 'kubelet', 'kubeadm', 'kubectl']
+    state: absent
+    purge: yes
+
+- name: Remove left-over directories
+  file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /etc/rancher
+    - /var/lib/rancher
+    - /var/lib/kubelet
+    - /var/lib/docker
+    - /var/lib/rook 

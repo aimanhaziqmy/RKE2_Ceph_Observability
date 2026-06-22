@@ -1,0 +1,34 @@
+---
+- name: Download RKE2 installation script
+  get_url:
+    url: https://get.rke2.io
+    dest: /tmp/install_rke2.sh
+    mode: '0755'
+
+- name: Install RKE2 Agent
+  command: /tmp/install_rke2.sh
+  environment:
+    INSTALL_RKE2_TYPE: "agent"
+
+- name: Create RKE2 config directory
+  file:
+    path: /etc/rancher/rke2
+    state: directory
+    mode: '0755'
+
+- name: Configure RKE2 Agent
+  copy:
+    dest: /etc/rancher/rke2/config.yaml
+    content: |
+      server: https://{{ rke2_master_ip }}:9345
+      token: {{ rke2_token }}
+
+- name: Enable RKE2 Agent service
+  systemd:
+    name: rke2-agent
+    enabled: yes
+
+- name: Start RKE2 Agent asynchronously (Prevents SSH keep-alive drop during container pull)
+  command: systemctl start rke2-agent
+  async: 600
+  poll: 15

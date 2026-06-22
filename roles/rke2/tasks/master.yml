@@ -1,0 +1,46 @@
+---
+- name: Download RKE2 installation script
+  get_url:
+    url: https://get.rke2.io
+    dest: /tmp/install_rke2.sh
+    mode: '0755'
+
+- name: Install RKE2 Server
+  command: /tmp/install_rke2.sh
+  environment:
+    INSTALL_RKE2_TYPE: "server"
+
+- name: Enable RKE2 Server service
+  systemd:
+    name: rke2-server
+    enabled: yes
+
+- name: Start RKE2 Server asynchronously (Prevents SSH keep-alive drop during 5-minute Etcd build)
+  command: systemctl start rke2-server
+  async: 600
+  poll: 15
+
+- name: Wait for RKE2 node-token to be generated
+  wait_for:
+    path: /var/lib/rancher/rke2/server/node-token
+    state: present
+    timeout: 600
+
+- name: Fetch node-token
+  slurp:
+    src: /var/lib/rancher/rke2/server/node-token
+  register: rke2_token_b64
+
+- name: Set fact for RKE2 token
+  set_fact:
+    rke2_token: "{{ rke2_token_b64['content'] | b64decode | trim }}"
+  delegate_to: "{{ item }}"
+  delegate_facts: true
+  loop: "{{ groups['workers'] }}"
+
+- name: set fact for Master IP
+  set_fact:
+    rke2_master_ip: "{{ hostvars[inventory_hostname]['ansible_host'] }}"
+  delegate_to: "{{ item }}"
+  delegate_facts: true
+  loop: "{{ groups['workers'] }}"
